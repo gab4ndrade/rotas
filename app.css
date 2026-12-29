@@ -1,0 +1,32 @@
+:root{--bg:#f4f5f4;--card:#fff;--ink:#17201e;--muted:#5d6b68;--line:#dde3e1;--brand:#0f766e;--on:#fff;--warn:#a15c00}
+@media(prefers-color-scheme:dark){:root{--bg:#101413;--card:#1a201f;--ink:#eef2f1;--muted:#9eaca9;--line:#2c3533;--brand:#2dd4bf;--on:#04201c;--warn:#fbbf24}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header,main{max-width:560px;margin:0 auto;padding:0 16px}
+header{display:flex;justify-content:space-between;align-items:baseline}
+h1{font-size:24px}h2{font-size:20px;margin:4px 0}
+p{margin:8px 0}
+#msg{color:var(--muted)}
+section,li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+label:not(.button){display:block;font-size:14px;color:var(--muted)}
+input:not([type=file]),textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin:4px 0 10px}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+button,.button{display:block;width:100%;min-height:48px;font:600 17px/1.2 inherit;font-family:inherit;text-align:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0;cursor:pointer}
+.primary{background:var(--brand);border-color:var(--brand);color:var(--on)}
+.ok{border:2px solid var(--brand)}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline}
+button:disabled{opacity:.45}
+summary{padding:8px 0;color:var(--muted)}
+#current{border:2px solid var(--brand)}
+.label,small{font-size:14px;color:var(--muted)}
+#tools{display:flex;gap:8px}
+ol{list-style:none;padding:0}
+li{display:flex;gap:10px;align-items:center}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}
+li small{display:block}
+li .warn{color:var(--warn)}
+li.delivered{opacity:.5}
+li a.button,li button{width:auto;min-width:44px;min-height:44px;margin:0;padding:10px 12px;font-size:15px}
+.move{display:flex;flex-direction:column;gap:4px}

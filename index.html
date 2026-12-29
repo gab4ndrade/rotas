@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rotas">
+<title>Minhas Rotas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>Minhas Rotas</h1>
+  <p id="count"></p>
+</header>
+<main>
+  <p id="msg" role="status"></p>
+
+  <section id="import">
+    <label for="city">Sua cidade e estado</label>
+    <input id="city" placeholder="Ex.: Campinas, SP" autocomplete="off">
+    <label class="button primary" for="file">Importar planilha (.xlsx ou .csv)</label>
+    <input id="file" type="file" accept=".xlsx,.csv,.txt">
+    <details>
+      <summary>Ou colar os endereços</summary>
+      <textarea id="paste" rows="5" placeholder="Um endereço por linha"></textarea>
+      <button id="addPaste">Adicionar</button>
+    </details>
+  </section>
+
+  <section id="current" hidden>
+    <p class="label">Próxima entrega</p>
+    <h2 id="nextText"></h2>
+    <p id="nextInfo"></p>
+    <a id="go" class="button primary" target="_blank" rel="noopener">Ir</a>
+    <button id="done" class="button ok">Entregue</button>
+  </section>
+
+  <div id="tools" hidden>
+    <button id="optimize">Organizar rota</button>
+    <button id="undo">Desfazer entrega</button>
+  </div>
+
+  <ol id="list"></ol>
+  <button id="clear" class="link" hidden>Apagar a lista</button>
+</main>
+<script src="vendor/read-excel-file.min.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
