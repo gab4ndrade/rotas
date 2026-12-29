@@ -65,18 +65,30 @@ function position() {
   });
 }
 
-// Tempo de carro pelas ruas; se o serviço falhar, usa a distância em linha reta.
+// Distância e tempo de carro pelas ruas, com um serviço reserva. Sem resposta, usa linha reta.
+const ROUTERS = [
+  'https://router.project-osrm.org/table/v1/driving/',
+  'https://routing.openstreetmap.de/routed-car/table/v1/driving/'
+];
 async function costs(points) {
-  if (points.length <= 100) {
+  const coords = points.map(p => p.lon + ',' + p.lat).join(';');
+  const clean = m => m.map(r => r.map(v => v ?? 1e9));
+  for (const base of points.length <= 100 ? ROUTERS : []) {
     try {
-      const coords = points.map(p => p.lon + ',' + p.lat).join(';');
-      const res = await fetch(`https://router.project-osrm.org/table/v1/driving/${coords}?annotations=duration`,
-        { signal: AbortSignal.timeout(20000) });
+      const res = await fetch(`${base}${coords}?annotations=distance,duration`, { signal: AbortSignal.timeout(20000) });
       const json = await res.json();
-      if (json.code === 'Ok') return { matrix: json.durations.map(r => r.map(v => v ?? 1e9)), streets: true };
+      if (json.code === 'Ok') return { matrix: clean(json.distances), seconds: clean(json.durations), streets: true };
     } catch {}
   }
-  return { matrix: points.map(a => points.map(b => km(a, b))), streets: false };
+  return { matrix: points.map(a => points.map(b => km(a, b) * 1000)), streets: false };
+}
+
+function summary(path, { matrix, seconds }) {
+  const sum = m => path.slice(1).reduce((t, x, i) => t + m[path[i]][x], 0);
+  const dist = (sum(matrix) / 1000).toFixed(1).replace('.', ',');
+  if (!seconds) return `${dist} km em linha reta`;
+  const min = Math.round(sum(seconds) / 60);
+  return `${dist} km pelas ruas, cerca de ${min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + (min % 60) + ' min'} dirigindo`;
 }
 
 async function optimize() {
@@ -92,17 +104,23 @@ async function optimize() {
     if (!online) return say('Sem conexão com o serviço de mapas. Tente organizar de novo em instantes.');
     if (!placed.length) return say('Nenhum endereço foi encontrado. Confira a cidade e a planilha.');
     say('Calculando a melhor ordem…');
-    const start = here || placed[0];
-    const { matrix, streets } = await costs([start, ...placed]);
-    const ordered = bestOrder(matrix).map(i => placed[i - 1]);
+    // O ponto de partida é fixado antes da primeira entrega; reorganizar no meio não o muda.
+    if (!data.stops.some(s => s.done)) data.start = here;
+    const home = data.start;
+    const origin = here || home || placed[0];
+    const points = [origin, ...placed, ...(home ? [home] : [])];
+    const table = await costs(points);
+    const order = bestOrder(table.matrix, !!home);
+    const ordered = order.map(i => placed[i - 1]);
     const lost = open.filter(s => s.lat == null);
     data.stops = [...data.stops.filter(s => s.done), ...ordered, ...lost];
     save();
     say([
-      'Rota organizada.',
-      here ? '' : 'Sem acesso à sua localização: comecei pela primeira parada da lista.',
-      streets ? '' : 'Usei distância em linha reta.',
-      lost.length ? `${lost.length} não encontrada(s): ficaram no fim, mude com as setas.` : ''
+      `Rota organizada: ${summary([0, ...order, ...(home ? [points.length - 1] : [])], table)}${home ? ', com a volta' : ''}.`,
+      here ? '' : 'Sem acesso à sua localização agora.',
+      home ? '' : 'Sem ponto de partida para a volta: permita a localização e organize de novo.',
+      table.streets ? '' : 'ATENÇÃO: o serviço de rotas não respondeu e usei linha reta. Toque em Organizar rota de novo.',
+      lost.length ? `${lost.length} não encontrada(s): ficaram no fim, fora do total. Mude com as setas.` : ''
     ].filter(Boolean).join(' '));
   } finally { busy = false; render(); }
 }
@@ -151,8 +169,16 @@ function render() {
   const open = pending();
   const done = data.stops.filter(s => s.done);
   const next = open[0];
+  const back = !next && done.length && data.start;
   $('count').textContent = data.stops.length ? `${done.length} de ${data.stops.length} entregues` : '';
-  $('current').hidden = !next;
+  $('current').hidden = !next && !back;
+  $('done').hidden = !!back;
+  $('label').textContent = back ? 'Fim das entregas' : 'Próxima entrega';
+  if (back) {
+    $('nextText').textContent = 'Voltar ao ponto de partida';
+    $('nextInfo').textContent = '';
+    $('go').href = mapsLink(data.start);
+  }
   if (next) {
     $('nextText').textContent = next.text;
     $('nextInfo').textContent = info(next);
@@ -220,7 +246,7 @@ $('undo').onclick = () => {
 };
 $('clear').onclick = () => {
   if (!confirm('Apagar todas as paradas?')) return;
-  data.stops = []; data.cache = {};
+  data.stops = []; data.cache = {}; data.start = null;
   save(); say(''); render();
 };
 render();

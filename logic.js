@@ -75,9 +75,10 @@
     return 12742 * Math.asin(Math.sqrt(h));
   }
 
-  // cost[i][j] = custo de i até j; 0 é o ponto de partida. Devolve a ordem de 1..n-1.
-  function bestOrder(cost) {
-    const n = cost.length;
+  // cost[i][j] = custo de i até j; 0 é onde você está. Se `withReturn`, o último ponto é o
+  // ponto de partida, onde a rota termina. Devolve a ordem das paradas.
+  function bestOrder(cost, withReturn) {
+    const n = cost.length - (withReturn ? 1 : 0);
     const left = new Set();
     for (let i = 1; i < n; i++) left.add(i);
     let path = [0];
@@ -87,7 +88,8 @@
       for (const j of left) if (best === null || cost[last][j] < cost[last][best]) best = j;
       path.push(best); left.delete(best);
     }
-    const total = p => p.slice(1).reduce((t, x, i) => t + cost[p[i]][x], 0);
+    const total = p => p.slice(1).reduce((t, x, i) => t + cost[p[i]][x], 0) +
+      (withReturn ? cost[p[p.length - 1]][n] : 0);
     let length = total(path), improved = true, rounds = 0;
     while (improved && rounds++ < 30) {
       improved = false;
@@ -111,7 +113,7 @@
 
   function mapsLink(stop) {
     return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination=' +
-      encodeURIComponent(stop.text);
+      encodeURIComponent(stop.text || `${stop.lat},${stop.lon}`);
   }
 
   const api = { parseCSV, rowsToStops, bestOrder, km, mapsLink, norm };
